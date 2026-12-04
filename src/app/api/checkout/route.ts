@@ -3,6 +3,8 @@ import { shopClosedResponse } from "@/lib/gate";
 import { squareClient, fetchPieceById } from "@/lib/square";
 import type { Currency } from "square";
 import { z } from "zod";
+import { applyCoupon } from "@/lib/coupons";
+import { redisCouponStore } from "@/lib/coupon-store";
 import { track as vercelTrack } from "@vercel/analytics/server";
 
 // Never let an analytics hiccup break checkout.
@@ -29,6 +31,9 @@ const CheckoutSchema = z.object({
   delivery: z.enum(["ship", "pickup"]),
   note: z.string().max(500).optional(),
   pickupSlot: z.string().max(100).optional(),
+  coupon: z
+    .object({ code: z.string().max(64), email: z.string().max(254) })
+    .optional(),
 });
 
 export async function POST(req: Request) {
@@ -46,7 +51,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid request" }, { status: 400 });
   }
 
-  const { items, delivery, note, pickupSlot } = parsed.data;
+  const { items, delivery, note, pickupSlot, coupon } = parsed.data;
 
   await track("checkout_started", {
     itemCount: items.reduce((s, i) => s + i.quantity, 0),
@@ -80,6 +85,25 @@ export async function POST(req: Request) {
       { error: "store not configured" },
       { status: 500 },
     );
+  }
+
+  // checked before any stock moves, so a bad code can't strand a reservation
+  let discount;
+  if (coupon) {
+    let applied;
+    try {
+      applied = await applyCoupon(coupon, redisCouponStore());
+    } catch {
+      applied = null;
+    }
+    if (!applied || !applied.ok) {
+      await trackFailure("coupon_rejected");
+      return NextResponse.json(
+        { error: applied?.error ?? "codes aren't working right now" },
+        { status: applied?.status ?? 503 },
+      );
+    }
+    discount = applied;
   }
 
   // Move the purchased quantity from IN_STOCK to SOLD immediately so
@@ -139,15 +163,22 @@ export async function POST(req: Request) {
       order: {
         locationId,
         lineItems,
+        discounts: discount ? [discount.discount] : undefined,
         referenceId: orderNote || undefined,
-        metadata: variationIds.length
-          ? {
-              variationIds: variationIds.join(","),
-              variationQuantities: stockChanges
-                .map(({ quantity }) => quantity)
-                .join(","),
-            }
-          : undefined,
+        metadata:
+          variationIds.length || discount
+            ? {
+                ...(variationIds.length
+                  ? {
+                      variationIds: variationIds.join(","),
+                      variationQuantities: stockChanges
+                        .map(({ quantity }) => quantity)
+                        .join(","),
+                    }
+                  : {}),
+                ...discount?.metadata,
+              }
+            : undefined,
       },
       checkoutOptions: {
         redirectUrl: `${siteUrl}/order-confirmed`,

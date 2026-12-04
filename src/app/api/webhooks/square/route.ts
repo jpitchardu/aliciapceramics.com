@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { squareClient } from "@/lib/square";
 import { heldUnits, isSoftHold } from "@/lib/holds";
+import { paidCoupon } from "@/lib/coupons";
+import { redisCouponStore } from "@/lib/coupon-store";
 import { verifySignature, webhookUrls } from "@/lib/square-webhook";
 
 export async function POST(req: Request) {
@@ -32,6 +34,26 @@ export async function POST(req: Request) {
     | undefined;
   const state = updated?.state;
   const orderId = updated?.order_id as string | undefined;
+
+  // a paid order that used a discount code uses the code up for that email
+  if (state === "COMPLETED" && orderId) {
+    try {
+      const { order } = await squareClient.orders.get({ orderId });
+      const used = paidCoupon(
+        order?.state,
+        order?.metadata as Record<string, string> | undefined,
+      );
+      if (used) {
+        await redisCouponStore().markUsed(used.code, used.key);
+        console.log(`[webhook] ${used.code} used up by order ${orderId}`);
+      }
+    } catch (err) {
+      // 500 so square retries — the code must not stay free after payment
+      console.error("[webhook] error marking coupon used:", err);
+      return NextResponse.json({ error: "coupon failed" }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true });
+  }
 
   // a cancelled order gives back what checkout took out of stock. Paid
   // orders need nothing: square moves their items to sold itself

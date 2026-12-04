@@ -5,6 +5,8 @@ import { squareClient } from "@/lib/square";
 import { SOFT_HOLD } from "@/lib/holds";
 import { getClass, hasSquare } from "@/lib/classes-square";
 import { isSoldOut, parsePicks, shortDay, first } from "@/lib/classes";
+import { applyCoupon } from "@/lib/coupons";
+import { redisCouponStore } from "@/lib/coupon-store";
 import { drinkLabel, menuFor, parseDrinks } from "@/lib/drinks";
 
 /*
@@ -21,6 +23,9 @@ const requestSchema = z.object({
   pieces: z.array(z.string().max(64).nullable()).min(1).max(20),
   /* one drink per seat, as in the link — collab classes with a menu */
   drinks: z.string().max(2000).optional(),
+  coupon: z
+    .object({ code: z.string().max(64), email: z.string().max(254) })
+    .optional(),
 });
 
 const fail = (reason: string) =>
@@ -67,6 +72,24 @@ export async function POST(req: Request) {
     );
   }
 
+  let discount;
+  if (parsed.data.coupon) {
+    let applied;
+    try {
+      applied = await applyCoupon(parsed.data.coupon, redisCouponStore());
+    } catch {
+      applied = null;
+    }
+    if (!applied || !applied.ok) {
+      await fail("coupon_rejected");
+      return NextResponse.json(
+        { error: applied?.error ?? "codes aren't working right now" },
+        { status: applied?.status ?? 503 },
+      );
+    }
+    discount = applied;
+  }
+
   const locationId = process.env.SQUARE_LOCATION_ID;
   if (!locationId) {
     await fail("not_configured");
@@ -105,10 +128,12 @@ export async function POST(req: Request) {
         locationId,
         referenceId: `class ${shortDay(first(e).date)}`.slice(0, 40),
         lineItems: seatLines,
+        discounts: discount ? [discount.discount] : undefined,
         // the unpaid order is the hold (see lib/holds): counted against
         // seats left for HOLD_MINUTES; square sells them itself once paid
         metadata: {
           ...SOFT_HOLD,
+          ...discount?.metadata,
           variationIds: e.variationId,
           variationQuantities: String(seats),
         },

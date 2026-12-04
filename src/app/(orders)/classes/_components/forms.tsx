@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { Sig } from "@/ui/Sig";
 import { Photo } from "@/ui/Photo";
+import { CouponBox, type AppliedCoupon } from "@/ui/CouponBox";
 import {
   FORMATS,
   formatFor,
@@ -486,6 +487,7 @@ export function ContinueToSquare({
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   async function go() {
     setBusy(true);
     setNote("");
@@ -493,7 +495,12 @@ export function ContinueToSquare({
       const res = await fetch("/api/classes/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, pieces: picks, drinks }),
+        body: JSON.stringify({
+          id,
+          pieces: picks,
+          drinks,
+          coupon: coupon ?? undefined,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) {
@@ -503,9 +510,11 @@ export function ContinueToSquare({
       setNote(
         data.preview
           ? "this is the preview — square checkout isn't connected here, so nothing was charged."
-          : res.status === 409
-            ? "those seats just went — head back and pick again."
-            : "something went wrong reaching square — give it another try in a moment.",
+          : coupon && data.error && res.status !== 502
+            ? data.error
+            : res.status === 409
+              ? "those seats just went — head back and pick again."
+              : "something went wrong reaching square — give it another try in a moment.",
       );
     } catch {
       setNote(
@@ -517,6 +526,9 @@ export function ContinueToSquare({
   }
   return (
     <div>
+      <div style={{ margin: "0 auto 20px", maxWidth: 360, textAlign: "left" }}>
+        <CouponBox onChange={setCoupon} />
+      </div>
       <FillButton
         type="button"
         disabled={busy}

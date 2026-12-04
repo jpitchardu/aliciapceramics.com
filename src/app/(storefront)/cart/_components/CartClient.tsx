@@ -6,6 +6,7 @@ import { useCart } from "@/ui/cart/CartContext";
 import { Photo } from "@/ui/Photo";
 import { CeramicLabel } from "@/ui/CeramicLabel";
 import { Sig } from "@/ui/Sig";
+import { CouponBox, type AppliedCoupon } from "@/ui/CouponBox";
 import { SITE, PICKUP_NOTE } from "@/lib/config";
 
 function RadioDot({ active }: { active: boolean }) {
@@ -43,6 +44,7 @@ export function CartClient() {
   const [note, setNote] = useState("");
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
 
   const orderTotal = total;
 
@@ -64,6 +66,7 @@ export function CartClient() {
           note,
           delivery,
           pickupSlot,
+          coupon: coupon ?? undefined,
         }),
       });
 
@@ -397,6 +400,8 @@ export function CartClient() {
           ${orderTotal}
         </span>
       </div>
+
+      <CouponBox total={orderTotal} onChange={setCoupon} />
 
       {/* note for alicia */}
       <div
