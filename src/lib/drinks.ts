@@ -105,11 +105,18 @@ const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 export const collaborator = (name: string) => COLLABORATORS[keyOf(name)];
 
 /* the collab card's words for a collaborator we know — nothing otherwise */
-export function collabDetails(name: string) {
+export function collabDetails(name: string, title = "") {
   const c = collaborator(name);
-  return c
-    ? { trade: c.trade, brings: c.brings, aliciaBrings: c.aliciaBrings }
-    : {};
+  if (!c) return {};
+  // a glaze cafe paints bisque mugs: no clay on Alicia's side
+  const glaze = /glaze cafe/i.test(title);
+  return {
+    trade: c.trade,
+    brings: c.brings,
+    aliciaBrings: glaze
+      ? "the bisque mugs, glazes, brushes and the firing"
+      : c.aliciaBrings,
+  };
 }
 
 export const menuFor = (e: ClassEvent) =>
