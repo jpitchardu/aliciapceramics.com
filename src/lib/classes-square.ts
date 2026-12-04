@@ -152,7 +152,7 @@ export function mapClass(
           brings: "",
           aliciaBrings: "",
           // a collaborator we know fills in the rest of the card
-          ...collabDetails(collabWith),
+          ...collabDetails(collabWith, data.name ?? ""),
           note: a("collabNote"),
         }
       : undefined,
