@@ -215,7 +215,10 @@ export function BookPanel({ e }: { e: ClassEvent }) {
                 </Label>
               </legend>
               {hasChoice(e) && (
-                <ChoiceGroup label={n === 1 ? "your piece" : "their piece"}>
+                <ChoiceGroup
+                  label={n === 1 ? "your piece" : "their piece"}
+                  strong
+                >
                   {e.pieces.map((p) => (
                     <PickButton
                       key={p.id}
@@ -289,9 +292,12 @@ export function BookPanel({ e }: { e: ClassEvent }) {
 /* a row of toggle buttons under a small label */
 function ChoiceGroup({
   label,
+  strong = false,
   children,
 }: {
   label: string;
+  /* bold, darker label for the choices that matter most */
+  strong?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -300,7 +306,12 @@ function ChoiceGroup({
       aria-label={label}
       style={{ clear: "both", paddingTop: 14 }}
     >
-      <Label>{label}</Label>
+      <Label
+        color={strong ? "var(--ink)" : undefined}
+        style={strong ? { fontWeight: 700 } : undefined}
+      >
+        {label}
+      </Label>
       <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8 }}>
         {children}
       </div>
@@ -366,7 +377,7 @@ function DrinkChoice({
   const plain = isPlain(menu, draft.drink);
   return (
     <>
-      <ChoiceGroup label={`drink — from ${menu.from}, included`}>
+      <ChoiceGroup label={`drink — from ${menu.from}, included`} strong>
         {menu.drinks.map((d) => (
           <PickButton
             key={d.id}
