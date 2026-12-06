@@ -34,6 +34,12 @@ export const CLASS_ATTRS = {
   /* "poppy & fern @poppyandfern" — the handle is split off */
   collabWith: "collab with",
   collabNote: "collab note",
+  /* "12/9/2026 12 pm", dallas time: from then on, every seat gets the late
+     piece and the other pieces can't be picked */
+  lateCutoff: "late cutoff",
+  /* the piece's name as in the modifier list, e.g. "a 10 oz cup"; the first
+     piece in the list when it's empty or doesn't match */
+  latePiece: "late piece",
 } as const;
 
 export const hasSquare = () => !!process.env.SQUARE_ACCESS_TOKEN;
@@ -62,6 +68,73 @@ function iso(y: number, mo: number, d: number): string | null {
 export const todayInDallas = (now = new Date()) =>
   now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 
+/*
+ * "12/9/2026 12 pm", "2026-12-09 9:30am" → that moment in dallas; else
+ * null. A date alone means midnight at its start.
+ */
+export function parseCutoff(raw: string): Date | null {
+  const m = raw
+    .trim()
+    .match(/^(.+?)(?:\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm))?$/i);
+  if (!m) return null;
+  const day = parseDay(m[1]);
+  if (!day) return null;
+  let hour = 0;
+  const minute = m[3] ? +m[3] : 0;
+  if (m[2]) {
+    hour = +m[2];
+    if (hour < 1 || hour > 12 || minute > 59) return null;
+    hour = (hour % 12) + (m[4].toLowerCase() === "pm" ? 12 : 0);
+  }
+  const [y, mo, d] = day.split("-").map(Number);
+  return inDallas(y, mo, d, hour, minute);
+}
+
+/* a wall-clock time in dallas → the moment it is, daylight saving and all */
+function inDallas(y: number, mo: number, d: number, h: number, mi: number) {
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  const offset = (t: number) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Chicago",
+        hourCycle: "h23",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+      })
+        .formatToParts(new Date(t))
+        .map((p) => [p.type, p.value]),
+    );
+    const asWall = Date.UTC(
+      +parts.year,
+      +parts.month - 1,
+      +parts.day,
+      +parts.hour,
+      +parts.minute,
+    );
+    return asWall - t;
+  };
+  // guess with the offset at the wall time, then settle on the real one
+  const first = wall - offset(wall);
+  return new Date(wall - offset(first));
+}
+
+/* "wed, dec 9 at 12 pm" */
+const cutoffLabel = (t: Date) => {
+  const f = (o: Intl.DateTimeFormatOptions) =>
+    t.toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
+  const minutes = f({ minute: "2-digit" }).padStart(2, "0");
+  const hour = f({ hour: "numeric", hour12: true }).replace(/\s+/, " ");
+  const at = minutes === "00" ? hour : hour.replace(" ", `:${minutes} `);
+  return `${f({ weekday: "short", month: "short", day: "numeric" })} at ${at}`.toLowerCase();
+};
+
+const sameName = (a: string, b: string) =>
+  a.trim().toLowerCase().replace(/\s+/g, " ") ===
+  b.trim().toLowerCase().replace(/\s+/g, " ");
+
 type Attrs = Record<string, { name?: string; stringValue?: string }>;
 const attr = (attrs: Attrs, name: string) =>
   Object.values(attrs)
@@ -78,6 +151,7 @@ export function mapClass(
   related: ReadonlyMap<string, CatalogObject>,
   counts: ReadonlyMap<string, number>,
   today: string,
+  now: Date = new Date(),
 ): ClassEvent | null {
   const data = item?.itemData;
   if (!data || item.isDeleted || data.isArchived) return null;
@@ -104,7 +178,7 @@ export function mapClass(
   )?.modifierListId;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const list = listId ? (related.get(listId) as any) : undefined;
-  const pieces: PieceOption[] = (list?.modifierListData?.modifiers ?? [])
+  let pieces: PieceOption[] = (list?.modifierListData?.modifiers ?? [])
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .filter((m: any) => m.id && !m.isDeleted && m.modifierData?.name)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -113,6 +187,17 @@ export function mapClass(
       name: m.modifierData.name.trim(),
       extra: Number(m.modifierData.priceMoney?.amount ?? 0) / 100,
     }));
+
+  // past the late cutoff, only the late piece is left to pick
+  let pieceNote: string | undefined;
+  const cutoff = parseCutoff(a("lateCutoff"));
+  if (cutoff && now >= cutoff && pieces.length) {
+    const want = a("latePiece");
+    const late =
+      (want && pieces.find((p) => sameName(p.name, want))) || pieces[0];
+    pieces = [late];
+    pieceNote = `after ${cutoffLabel(cutoff)}, only ${late.name} is available.`;
+  }
 
   const imageId = data.imageIds?.[0];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,6 +226,7 @@ export function mapClass(
     seats,
     left,
     pieces,
+    pieceNote,
     photo,
     make: a("make"),
     blurb: description,
