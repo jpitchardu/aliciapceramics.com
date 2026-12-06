@@ -198,6 +198,18 @@ export function BookPanel({ e }: { e: ClassEvent }) {
 
       {perSeat && (
         <div style={{ marginTop: 22 }}>
+          {e.pieceNote && hasChoice(e) && (
+            <p
+              style={{
+                margin: "0 0 12px",
+                fontSize: 14,
+                fontWeight: 700,
+                color: "var(--ink)",
+              }}
+            >
+              {e.pieceNote}
+            </p>
+          )}
           {picks.map((pick, i) => (
             <fieldset
               key={i}

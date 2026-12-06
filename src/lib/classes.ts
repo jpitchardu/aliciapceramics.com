@@ -59,6 +59,8 @@ export type ClassEvent = {
   left: number;
   /* what a seat can be made into; empty when the piece is set */
   pieces: PieceOption[];
+  /* why the pieces are fewer than usual — set past a late cutoff */
+  pieceNote?: string;
   photo: string;
   make: string;
   blurb: string;

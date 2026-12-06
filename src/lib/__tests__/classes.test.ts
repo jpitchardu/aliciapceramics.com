@@ -9,7 +9,12 @@ import {
   total,
   type ClassEvent,
 } from "@/lib/classes";
-import { mapClass, parseDay, todayInDallas } from "@/lib/classes-square";
+import {
+  mapClass,
+  parseCutoff,
+  parseDay,
+  todayInDallas,
+} from "@/lib/classes-square";
 
 const wheel = SAMPLE_EVENTS.find((e) => e.id === "an-evening-at-the-wheel")!;
 const glaze = SAMPLE_EVENTS.find((e) => e.id === "glaze-night")!;
@@ -179,6 +184,72 @@ describe("reading classes from square", () => {
         "2026-10-15",
       ),
     ).toBeNull();
+  });
+
+  describe("a late cutoff", () => {
+    const late = (piece = "a cup") =>
+      item({
+        ...attr("class date", "12/11/2026"),
+        ...attr("late cutoff", "12/9/2026 12 pm"),
+        ...attr("late piece", piece),
+      });
+    // noon in dallas on dec 9 is 18:00 UTC (central standard time)
+    const before = new Date("2026-12-09T17:59:00Z");
+    const after = new Date("2026-12-09T18:00:00Z");
+
+    it("reads the cutoff as dallas time, daylight saving or not", () => {
+      expect(parseCutoff("12/9/2026 12 pm")?.toISOString()).toBe(
+        "2026-12-09T18:00:00.000Z",
+      );
+      expect(parseCutoff("2026-07-01 9:30am")?.toISOString()).toBe(
+        "2026-07-01T14:30:00.000Z",
+      );
+      expect(parseCutoff("12/9/2026 12 am")?.toISOString()).toBe(
+        "2026-12-09T06:00:00.000Z",
+      );
+      expect(parseCutoff("12/9/2026")?.toISOString()).toBe(
+        "2026-12-09T06:00:00.000Z",
+      );
+      expect(parseCutoff("")).toBeNull();
+      expect(parseCutoff("someday 12 pm")).toBeNull();
+      expect(parseCutoff("12/9/2026 13 pm")).toBeNull();
+    });
+
+    it("keeps every piece before the cutoff", () => {
+      const e = mapClass(late(), related, counts, "2026-12-01", before)!;
+      expect(e.pieces.map((p) => p.id)).toEqual(["CUP", "MUG"]);
+      expect(e.pieceNote).toBeUndefined();
+    });
+
+    it("leaves only the late piece from the cutoff on, and says so", () => {
+      const e = mapClass(late(), related, counts, "2026-12-01", after)!;
+      expect(e.pieces.map((p) => p.id)).toEqual(["CUP"]);
+      expect(e.pieceNote).toBe(
+        "after wed, dec 9 at 12 pm, only a cup is available.",
+      );
+      // a booking for the upgrade is turned away
+      expect(parsePicks(e, ["MUG"])).toBeNull();
+      expect(parsePicks(e, ["CUP"])).toEqual(["CUP"]);
+    });
+
+    it("matches the late piece loosely, else takes the first piece", () => {
+      const named = mapClass(
+        late("  A  Mug "),
+        related,
+        counts,
+        "2026-12-01",
+        after,
+      )!;
+      expect(named.pieces.map((p) => p.id)).toEqual(["MUG"]);
+      const unknown = mapClass(
+        late("a bowl"),
+        related,
+        counts,
+        "2026-12-01",
+        after,
+      )!;
+      expect(unknown.pieces.map((p) => p.id)).toEqual(["CUP"]);
+    });
   });
 
   it("is a set-piece class when no modifier list is switched on", () => {
