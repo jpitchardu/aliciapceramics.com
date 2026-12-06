@@ -232,6 +232,59 @@ describe("reading classes from square", () => {
       expect(parsePicks(e, ["CUP"])).toEqual(["CUP"]);
     });
 
+    it("takes the cutoff from the code when Square has none", () => {
+      const glazeCafe = {
+        ...item(attr("class date", "12/11/2026")),
+        id: "AIIUGMKGQGD6LZ453WZYPLAP",
+      };
+      const related2 = new Map(related);
+      related2.set("PIECES", {
+        id: "PIECES",
+        type: "MODIFIER_LIST",
+        modifierListData: {
+          modifiers: [
+            {
+              id: "C",
+              modifierData: {
+                name: "a 10 oz cup",
+                priceMoney: { amount: BigInt(0) },
+              },
+            },
+            {
+              id: "D",
+              modifierData: {
+                name: "a 10 oz dimpled cup",
+                priceMoney: { amount: BigInt(0) },
+              },
+            },
+            {
+              id: "M",
+              modifierData: {
+                name: "a 10 oz mug with a handle",
+                priceMoney: { amount: BigInt(500) },
+              },
+            },
+          ],
+        },
+      });
+      const early = mapClass(
+        glazeCafe,
+        related2,
+        counts,
+        "2026-12-01",
+        before,
+      )!;
+      expect(early.pieces.map((p) => p.id)).toEqual(["C", "D", "M"]);
+      const lateOne = mapClass(
+        glazeCafe,
+        related2,
+        counts,
+        "2026-12-01",
+        after,
+      )!;
+      expect(lateOne.pieces.map((p) => p.id)).toEqual(["C"]);
+    });
+
     it("matches the late piece loosely, else takes the first piece", () => {
       const named = mapClass(
         late("  A  Mug "),

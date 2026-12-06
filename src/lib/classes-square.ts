@@ -42,6 +42,16 @@ export const CLASS_ATTRS = {
   latePiece: "late piece",
 } as const;
 
+/*
+ * Late cutoffs set here, by Square item id, until the "late cutoff" and
+ * "late piece" fields exist in Square. A value in Square wins.
+ */
+export const LATE_CUTOFFS: Record<string, { cutoff: string; piece: string }> = {
+  // glaze cafe with 333 matcha, dec 11 and dec 12
+  AIIUGMKGQGD6LZ453WZYPLAP: { cutoff: "12/9/2026 12 pm", piece: "a 10 oz cup" },
+  ITZBBAM7VKASNLNZHKPT2QR5: { cutoff: "12/9/2026 12 pm", piece: "a 10 oz cup" },
+};
+
 export const hasSquare = () => !!process.env.SQUARE_ACCESS_TOKEN;
 
 /* "2026-11-19", "11/19/2026", "nov 19 2026" → "2026-11-19"; else null */
@@ -190,9 +200,10 @@ export function mapClass(
 
   // past the late cutoff, only the late piece is left to pick
   let pieceNote: string | undefined;
-  const cutoff = parseCutoff(a("lateCutoff"));
+  const inCode = LATE_CUTOFFS[item.id];
+  const cutoff = parseCutoff(a("lateCutoff") || inCode?.cutoff || "");
   if (cutoff && now >= cutoff && pieces.length) {
-    const want = a("latePiece");
+    const want = a("latePiece") || inCode?.piece || "";
     const late =
       (want && pieces.find((p) => sameName(p.name, want))) || pieces[0];
     pieces = [late];
