@@ -18,9 +18,8 @@ import {
   isMulti,
   money,
   total,
-  suggestedDates,
+  pickedDates,
   PRIVATE_NOTE_MAX as NOTE_MAX,
-  type SuggestedDate,
   type ClassEvent,
   type FormatId,
   type PlaceId,
@@ -560,7 +559,8 @@ type Request = {
   place: PlaceId;
   address: string;
   format: FormatId;
-  dates: SuggestedDate[];
+  /* the three date boxes, YYYY-MM-DD or "" */
+  dates: string[];
   guests: string;
   occasion: string;
   name: string;
@@ -675,14 +675,14 @@ export function PrivateForm({
   today,
 }: {
   initialPlace: PlaceId;
-  /* YYYY-MM-DD, from the server, so suggested dates match on both sides */
+  /* YYYY-MM-DD, from the server — the earliest date that can be picked */
   today: string;
 }) {
   const [r, setR] = useState<Request>({
     place: initialPlace,
     address: "",
     format: formatFor(initialPlace),
-    dates: [],
+    dates: ["", "", ""],
     guests: "",
     occasion: "",
     name: "",
@@ -698,7 +698,6 @@ export function PrivateForm({
     {},
   );
   const [sent, setSent] = useState(false);
-  const chips = suggestedDates(new Date(`${today}T12:00:00Z`));
   const away = r.place === "yours";
 
   const set = <K extends keyof Request>(k: K, v: Request[K]) => {
@@ -713,25 +712,27 @@ export function PrivateForm({
       format: formatFor(place),
     }));
 
-  const toggleDate = (d: SuggestedDate) => {
+  const setDate = (i: number, v: string) =>
     set(
       "dates",
-      r.dates.some((x) => x.date === d.date)
-        ? r.dates.filter((x) => x.date !== d.date)
-        : [...r.dates, d],
+      r.dates.map((d, j) => (j === i ? v : d)),
     );
-    setErrors((prev) => ({ ...prev, dates: undefined }));
-  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const guests = Number(r.guests);
+    const picked = pickedDates(r.dates, today);
     const next: typeof errors = {
       address:
         away && !r.address.trim()
           ? "roughly where are we coming to?"
           : undefined,
-      dates: r.dates.length === 0 ? "pick at least one date" : undefined,
+      dates:
+        picked.length > 0
+          ? undefined
+          : r.dates.some(Boolean)
+            ? "those dates have passed — pick days from today on"
+            : "add at least one date that would work",
       guests:
         !r.guests.trim() || !Number.isFinite(guests) || guests < 1
           ? "roughly how many of you?"
@@ -769,7 +770,7 @@ export function PrivateForm({
           place: r.place,
           address: r.address,
           format: r.format,
-          dates: r.dates.map(({ date, label }) => ({ date, label })),
+          dates: picked,
           guests,
           occasion: r.occasion,
           name: r.name,
@@ -794,7 +795,7 @@ export function PrivateForm({
     );
   }
 
-  if (sent) return <PrivateSent r={r} />;
+  if (sent) return <PrivateSent r={r} today={today} />;
 
   return (
     <div className="cl-wrap cl-private">
@@ -878,37 +879,27 @@ export function PrivateForm({
             </Section>
 
             <Section
-              title="a few dates that would work"
-              hint="pick any that suit — more options means a faster yes."
+              title="add 3 dates that would work for you"
+              hint="more options means a faster yes."
             >
               <div
-                data-error={errors.dates ? "" : undefined}
-                tabIndex={errors.dates ? -1 : undefined}
-                style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: 20,
+                }}
               >
-                {chips.map((d) => {
-                  const on = r.dates.some((x) => x.date === d.date);
-                  return (
-                    <button
-                      key={d.date}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleDate(d)}
-                      style={{
-                        fontFamily: "var(--serif)",
-                        fontSize: 13,
-                        padding: "10px 15px",
-                        whiteSpace: "nowrap",
-                        cursor: "pointer",
-                        border: `1px solid ${on ? "var(--ink)" : "var(--rule-strong)"}`,
-                        background: on ? "var(--ink)" : "transparent",
-                        color: on ? "var(--paper)" : "var(--ink-soft)",
-                      }}
-                    >
-                      {d.label}
-                    </button>
-                  );
-                })}
+                {r.dates.map((d, i) => (
+                  <Field
+                    key={i}
+                    label={`date ${i + 1}`}
+                    type="date"
+                    min={today}
+                    value={d}
+                    onChange={(v) => setDate(i, v)}
+                    error={i === 0 ? errors.dates : undefined}
+                  />
+                ))}
               </div>
             </Section>
 
@@ -1119,11 +1110,11 @@ function SpaceNeeds() {
   );
 }
 
-function PrivateSent({ r }: { r: Request }) {
+function PrivateSent({ r, today }: { r: Request; today: string }) {
   const place = PLACES.find((p) => p.id === r.place)!;
   const format = FORMATS.find((f) => f.id === r.format)!;
-  const dates = [...r.dates.map((d) => d.label.split(" · ")[0])]
-    .filter(Boolean)
+  const dates = pickedDates(r.dates, today)
+    .map((d) => d.label)
     .join(" · ");
   const where = r.place === "studio" ? "here at the studio" : "at your place";
   return (

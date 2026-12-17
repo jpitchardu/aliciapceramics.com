@@ -6,6 +6,7 @@ import {
   fromPrice,
   hasUpgrades,
   parsePicks,
+  pickedDates,
   total,
   type ClassEvent,
 } from "@/lib/classes";
@@ -334,5 +335,44 @@ describe("the home page's class", () => {
     expect(
       featuredClass(SAMPLE_EVENTS.map((e) => ({ ...e, left: 0 }))),
     ).toBeNull();
+  });
+});
+
+describe("pickedDates", () => {
+  const today = "2026-12-17";
+
+  it("labels each date the way alicia reads them, soonest first", () => {
+    expect(pickedDates(["2027-01-09", "2026-12-26", ""], today)).toEqual([
+      { date: "2026-12-26", label: "sat dec 26" },
+      { date: "2027-01-09", label: "sat jan 9" },
+    ]);
+  });
+
+  it("drops blanks, repeats, dates that have passed, and anything not a date", () => {
+    expect(
+      pickedDates(
+        ["2026-12-26", "2026-12-26", "2026-12-01", "tomorrow"],
+        today,
+      ),
+    ).toEqual([{ date: "2026-12-26", label: "sat dec 26" }]);
+  });
+
+  it("lets today count", () => {
+    expect(pickedDates([today], today)).toEqual([
+      { date: today, label: "thu dec 17" },
+    ]);
+  });
+
+  it("keeps at most three", () => {
+    expect(
+      pickedDates(
+        ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"],
+        today,
+      ),
+    ).toHaveLength(3);
+  });
+
+  it("rejects a day that doesn't exist", () => {
+    expect(pickedDates(["2026-02-31"], today)).toEqual([]);
   });
 });

@@ -136,10 +136,13 @@ export function Field({
   error,
   inputMode,
   maxLength,
+  min,
   id: givenId,
 }: {
   id?: string;
   maxLength?: number;
+  /* the earliest value, for a date field */
+  min?: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -181,6 +184,7 @@ export function Field({
           id={id}
           className="ws-input"
           type={type}
+          min={min}
           value={value}
           placeholder={placeholder}
           autoComplete={autoComplete}

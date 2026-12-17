@@ -136,7 +136,12 @@ test.describe("classes preview", () => {
     await page
       .getByLabel("where are we coming to")
       .fill("a backyard in oak cliff");
-    await page.getByRole("button", { name: /· evening/ }).click();
+    // three days out is always in the future, and never "today"
+    const day = (n: number) =>
+      new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    await page.getByLabel("date 1").fill(day(21));
+    await page.getByLabel("date 2").fill(day(22));
+    await page.getByLabel("date 3").fill(day(28));
     await page.getByLabel("how many of you").fill("14");
     await page.getByLabel("your name").fill("marisol reyes");
     await page.getByLabel("your email").fill("marisol@example.com");
@@ -153,5 +158,16 @@ test.describe("classes preview", () => {
     await page.getByLabel("how many of you").fill("14");
     await page.getByRole("button", { name: /send this to alicia/ }).click();
     await expect(page.getByText(/the studio holds ten/)).toHaveCount(2);
+  });
+
+  test("a private request needs at least one date", async ({ page }) => {
+    await page.goto("/classes/private");
+    await expect(
+      page.getByRole("group", { name: /add 3 dates that would work/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /send this to alicia/ }).click();
+    await expect(
+      page.getByText("add at least one date that would work"),
+    ).toBeVisible();
   });
 });

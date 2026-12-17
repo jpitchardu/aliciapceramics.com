@@ -399,32 +399,22 @@ export const formatFor = (place: PlaceId): FormatId =>
   place === "yours" ? "painting" : "handbuilding";
 
 /*
- * A few dates to suggest, two weeks out or more: the next thursday evening,
- * saturday morning and sunday afternoon after that, each with a label like
- * "thu nov 5 · evening".
+ * The dates a private-event request offers, typed into up to three date
+ * boxes: real days from today on, each once, soonest first, with a label
+ * like "thu nov 5" for alicia's note. Blanks and anything else are dropped.
  */
-export type SuggestedDate = { date: string; part: string; label: string };
+export type PickedDate = { date: string; label: string };
 
-export function suggestedDates(today: Date): SuggestedDate[] {
-  const start = new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
-  );
-  start.setUTCDate(start.getUTCDate() + 14);
-  const wanted: [number, string][] = [
-    [4, "evening"],
-    [6, "morning"],
-    [0, "afternoon"],
-  ];
-  const picks = wanted.map(([dow, part]) => {
-    const d = new Date(start);
-    d.setUTCDate(d.getUTCDate() + ((dow - d.getUTCDay() + 7) % 7));
-    const date = d.toISOString().slice(0, 10);
-    return {
+export function pickedDates(inputs: string[], today: string): PickedDate[] {
+  const real = (iso: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(iso) &&
+    day(iso).toISOString().slice(0, 10) === iso;
+  return [...new Set(inputs.map((i) => i.trim()))]
+    .filter((iso) => real(iso) && iso >= today)
+    .sort()
+    .slice(0, 3)
+    .map((date) => ({
       date,
-      part,
-      label: `${fmt(date, { weekday: "short" })} ${shortDay(date)} · ${part}`,
-    };
-  });
-  // soonest first
-  return picks.sort((a, b) => a.date.localeCompare(b.date));
+      label: `${fmt(date, { weekday: "short" })} ${shortDay(date)}`,
+    }));
 }
