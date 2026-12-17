@@ -139,9 +139,10 @@ test.describe("classes preview", () => {
     // three days out is always in the future, and never "today"
     const day = (n: number) =>
       new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-    await page.getByLabel("date 1").fill(day(21));
-    await page.getByLabel("date 2").fill(day(22));
-    await page.getByLabel("date 3").fill(day(28));
+    await page.getByLabel("date 1", { exact: true }).fill(day(21));
+    await page.getByLabel("date 2 (optional)").fill(day(22));
+    await page.getByLabel("date 3 (optional)").fill(day(28));
+    await page.getByLabel("time of day for date 1").selectOption("evening");
     await page.getByLabel("how many of you").fill("14");
     await page.getByLabel("your name").fill("marisol reyes");
     await page.getByLabel("your email").fill("marisol@example.com");
@@ -151,6 +152,7 @@ test.describe("classes preview", () => {
     ).toBeVisible();
     await expect(page.getByText("a backyard in oak cliff")).toBeVisible();
     await expect(page.getByText(/mug painting for 14/)).toBeVisible();
+    await expect(page.getByText(/· evening/)).toBeVisible();
   });
 
   test("the studio holds ten", async ({ page }) => {

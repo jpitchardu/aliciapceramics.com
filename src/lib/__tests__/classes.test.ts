@@ -340,10 +340,13 @@ describe("the home page's class", () => {
 
 describe("pickedDates", () => {
   const today = "2026-12-17";
+  const d = (date: string, part = "") => ({ date, part });
 
   it("labels each date the way alicia reads them, soonest first", () => {
-    expect(pickedDates(["2027-01-09", "2026-12-26", ""], today)).toEqual([
-      { date: "2026-12-26", label: "sat dec 26" },
+    expect(
+      pickedDates([d("2027-01-09"), d("2026-12-26", "evening"), d("")], today),
+    ).toEqual([
+      { date: "2026-12-26", label: "sat dec 26 · evening" },
       { date: "2027-01-09", label: "sat jan 9" },
     ]);
   });
@@ -351,14 +354,25 @@ describe("pickedDates", () => {
   it("drops blanks, repeats, dates that have passed, and anything not a date", () => {
     expect(
       pickedDates(
-        ["2026-12-26", "2026-12-26", "2026-12-01", "tomorrow"],
+        [
+          d("2026-12-26", "morning"),
+          d("2026-12-26", "evening"),
+          d("2026-12-01"),
+          d("tomorrow"),
+        ],
         today,
       ),
-    ).toEqual([{ date: "2026-12-26", label: "sat dec 26" }]);
+    ).toEqual([{ date: "2026-12-26", label: "sat dec 26 · morning" }]);
+  });
+
+  it("ignores a time of day it doesn't know", () => {
+    expect(pickedDates([d("2026-12-26", "midnight")], today)).toEqual([
+      { date: "2026-12-26", label: "sat dec 26" },
+    ]);
   });
 
   it("lets today count", () => {
-    expect(pickedDates([today], today)).toEqual([
+    expect(pickedDates([d(today)], today)).toEqual([
       { date: today, label: "thu dec 17" },
     ]);
   });
@@ -366,13 +380,15 @@ describe("pickedDates", () => {
   it("keeps at most three", () => {
     expect(
       pickedDates(
-        ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"],
+        ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"].map((x) =>
+          d(x),
+        ),
         today,
       ),
     ).toHaveLength(3);
   });
 
   it("rejects a day that doesn't exist", () => {
-    expect(pickedDates(["2026-02-31"], today)).toEqual([]);
+    expect(pickedDates([d("2026-02-31")], today)).toEqual([]);
   });
 });

@@ -399,22 +399,38 @@ export const formatFor = (place: PlaceId): FormatId =>
   place === "yours" ? "painting" : "handbuilding";
 
 /*
- * The dates a private-event request offers, typed into up to three date
- * boxes: real days from today on, each once, soonest first, with a label
- * like "thu nov 5" for alicia's note. Blanks and anything else are dropped.
+ * The dates a private-event request offers, from up to three date boxes each
+ * with an optional time of day: real days from today on, each once, soonest
+ * first, with a label like "thu nov 5 · evening" for alicia's note. Blanks
+ * and anything else are dropped.
  */
+export const DAY_PARTS = ["morning", "afternoon", "evening"] as const;
 export type PickedDate = { date: string; label: string };
 
-export function pickedDates(inputs: string[], today: string): PickedDate[] {
+export function pickedDates(
+  entries: { date: string; part: string }[],
+  today: string,
+): PickedDate[] {
   const real = (iso: string) =>
     /^\d{4}-\d{2}-\d{2}$/.test(iso) &&
     day(iso).toISOString().slice(0, 10) === iso;
-  return [...new Set(inputs.map((i) => i.trim()))]
-    .filter((iso) => real(iso) && iso >= today)
-    .sort()
+  const seen = new Set<string>();
+  return entries
+    .map(({ date, part }) => ({
+      date: date.trim(),
+      part: (DAY_PARTS as readonly string[]).includes(part) ? part : "",
+    }))
+    .filter(({ date }) => {
+      if (!real(date) || date < today || seen.has(date)) return false;
+      seen.add(date);
+      return true;
+    })
+    .sort((x, y) => x.date.localeCompare(y.date))
     .slice(0, 3)
-    .map((date) => ({
+    .map(({ date, part }) => ({
       date,
-      label: `${fmt(date, { weekday: "short" })} ${shortDay(date)}`,
+      label:
+        `${fmt(date, { weekday: "short" })} ${shortDay(date)}` +
+        (part ? ` · ${part}` : ""),
     }));
 }

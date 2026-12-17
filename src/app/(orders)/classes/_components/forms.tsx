@@ -18,6 +18,7 @@ import {
   isMulti,
   money,
   total,
+  DAY_PARTS,
   pickedDates,
   PRIVATE_NOTE_MAX as NOTE_MAX,
   type ClassEvent,
@@ -559,8 +560,8 @@ type Request = {
   place: PlaceId;
   address: string;
   format: FormatId;
-  /* the three date boxes, YYYY-MM-DD or "" */
-  dates: string[];
+  /* the three date boxes: YYYY-MM-DD or "", and a time of day or "" */
+  dates: { date: string; part: string }[];
   guests: string;
   occasion: string;
   name: string;
@@ -682,7 +683,11 @@ export function PrivateForm({
     place: initialPlace,
     address: "",
     format: formatFor(initialPlace),
-    dates: ["", "", ""],
+    dates: [
+      { date: "", part: "" },
+      { date: "", part: "" },
+      { date: "", part: "" },
+    ],
     guests: "",
     occasion: "",
     name: "",
@@ -712,10 +717,10 @@ export function PrivateForm({
       format: formatFor(place),
     }));
 
-  const setDate = (i: number, v: string) =>
+  const setDate = (i: number, change: Partial<Request["dates"][number]>) =>
     set(
       "dates",
-      r.dates.map((d, j) => (j === i ? v : d)),
+      r.dates.map((d, j) => (j === i ? { ...d, ...change } : d)),
     );
 
   async function submit(e: FormEvent) {
@@ -730,7 +735,7 @@ export function PrivateForm({
       dates:
         picked.length > 0
           ? undefined
-          : r.dates.some(Boolean)
+          : r.dates.some((d) => d.date)
             ? "those dates have passed — pick days from today on"
             : "add at least one date that would work",
       guests:
@@ -890,15 +895,41 @@ export function PrivateForm({
                 }}
               >
                 {r.dates.map((d, i) => (
-                  <Field
-                    key={i}
-                    label={`date ${i + 1}`}
-                    type="date"
-                    min={today}
-                    value={d}
-                    onChange={(v) => setDate(i, v)}
-                    error={i === 0 ? errors.dates : undefined}
-                  />
+                  <div key={i}>
+                    <Field
+                      label={i === 0 ? "date 1" : `date ${i + 1} (optional)`}
+                      type="date"
+                      min={today}
+                      value={d.date}
+                      onChange={(v) => setDate(i, { date: v })}
+                      error={i === 0 ? errors.dates : undefined}
+                    />
+                    <select
+                      aria-label={`time of day for date ${i + 1}`}
+                      value={d.part}
+                      onChange={(e) => setDate(i, { part: e.target.value })}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        marginTop: 12,
+                        padding: "0 0 9px",
+                        background: "transparent",
+                        border: "none",
+                        borderBottom: "1px solid rgba(36,35,34,0.32)",
+                        borderRadius: 0,
+                        fontFamily: "var(--serif)",
+                        fontSize: 15,
+                        color: "var(--ink-soft)",
+                      }}
+                    >
+                      <option value="">any time of day</option>
+                      {DAY_PARTS.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 ))}
               </div>
             </Section>
@@ -1115,7 +1146,7 @@ function PrivateSent({ r, today }: { r: Request; today: string }) {
   const format = FORMATS.find((f) => f.id === r.format)!;
   const dates = pickedDates(r.dates, today)
     .map((d) => d.label)
-    .join(" · ");
+    .join(", ");
   const where = r.place === "studio" ? "here at the studio" : "at your place";
   return (
     <div
