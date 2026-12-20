@@ -1,0 +1,161 @@
+/*
+ * /gifts — responsive and print rules for gifting a class. The look lives
+ * inline in the components; only what changes between phone, desktop and
+ * paper lives here. Desktop starts at 1024px.
+ */
+
+.gf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 24px;
+}
+.gf-title {
+  font-size: 32px;
+}
+.gf-form {
+  /* on a phone the form sits on the page; on desktop it's a recessed panel */
+  padding: 0;
+}
+@media (min-width: 1024px) {
+  .gf-grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 64px;
+    padding-top: 40px;
+  }
+  .gf-title {
+    font-size: 52px;
+  }
+  .gf-intro {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+  }
+  .gf-form {
+    border: 1px solid var(--rule-strong);
+    background: var(--paper-2);
+    padding: 34px 36px 36px;
+  }
+}
+
+/* the radio: a ring with a filled dot, around a visually hidden input */
+.gf-radio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  cursor: pointer;
+}
+.gf-radio input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.gf-ring {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gf-radio input:checked + .gf-ring {
+  border-color: var(--ink);
+}
+.gf-radio input:checked + .gf-ring::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+.gf-radio input:focus-visible + .gf-ring {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.gf-mugs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* ── the card ───────────────────────────────────────────────────── */
+.gc-faces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  justify-items: center;
+}
+@media (min-width: 1024px) {
+  .gc-faces {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* a 5 × 7 in face, drawn at whatever width the screen allows */
+.gc-face {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 5 / 7;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  box-shadow: 0 18px 40px rgba(36, 35, 34, 0.14);
+  /* the face is the container its cqw sizes measure against */
+  container-type: inline-size;
+}
+.gc-inner {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 8cqw;
+}
+
+@page {
+  size: 5in 7in;
+  margin: 0;
+}
+@media print {
+  /* only the two faces go to paper, one per page */
+  body:has(.gc-page) header,
+  body:has(.gc-page) footer,
+  body:has(.gc-page) .cl-preview,
+  .gc-noprint {
+    display: none !important;
+  }
+  body:has(.gc-page) .ws-page,
+  body:has(.gc-page) main {
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  body:has(.gc-page) {
+    background: #fff;
+  }
+  .gc-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .gc-faces {
+    display: block;
+    margin: 0 !important;
+  }
+  .gc-face {
+    width: 5in;
+    height: 7in;
+    max-width: none;
+    border: none;
+    box-shadow: none;
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .gc-face:last-child {
+    break-after: auto;
+  }
+}

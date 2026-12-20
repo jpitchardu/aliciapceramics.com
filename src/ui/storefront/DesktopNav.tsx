@@ -23,6 +23,9 @@ export function DesktopNav() {
         <Link href="/care" style={{ textDecoration: "none" }}>
           <CeramicLabel color="var(--ink-soft)">care</CeramicLabel>
         </Link>
+        <Link href="/gifts" style={{ textDecoration: "none" }}>
+          <CeramicLabel color="var(--ink-soft)">gifts</CeramicLabel>
+        </Link>
         <a
           href={`https://instagram.com/${SITE.instagram}`}
           target="_blank"

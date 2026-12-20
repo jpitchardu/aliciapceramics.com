@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/shop", label: "shop" },
   { href: "/care", label: "care" },
   { href: "/classes", label: "classes" },
+  { href: "/gifts", label: "gifts" },
 ];
 
 /* the storefront nav, with the flow ("bulk order", "commission") standing in for the cart */
