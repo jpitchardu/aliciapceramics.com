@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { track } from "@vercel/analytics/server";
 import { Sig } from "@/ui/Sig";
 import { SITE } from "@/lib/config";
-import { squareClient } from "@/lib/square";
-import { hasSquare } from "@/lib/classes-square";
-import { parseGiftMetadata, type GiftCard } from "@/lib/gifts";
+import { readGiftOrder } from "@/lib/gift-order";
 import { Label, QuietLink } from "../../classes/_components/bits";
 import { GiftCardBack, GiftCardFront } from "../_components/GiftCardFaces";
 import { PrintButton } from "../_components/PrintButton";
@@ -17,40 +15,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/* the sample the preview shows, without square */
-const SAMPLE: GiftCard = {
-  kind: "painting",
-  mug: "handle",
-  to: "marisol",
-  from: "daniel",
-  note: "for every mug of mine you've walked off with. make your own now. merry christmas — d",
-  code: "AP-7K2M-CRAY",
-  amount: 50,
-};
-
-type Found =
-  | { state: "card"; g: GiftCard }
-  | { state: "pending" }
-  | { state: "missing" };
-
-async function findGift(orderId: string | undefined): Promise<Found> {
-  if (!hasSquare()) return { state: "card", g: SAMPLE };
-  if (!orderId) return { state: "missing" };
-  try {
-    const { order } = await squareClient.orders.get({ orderId });
-    const g = parseGiftMetadata(
-      order?.metadata as Record<string, string> | undefined,
-    );
-    if (!order || !g) return { state: "missing" };
-    // a payment-link order sits in DRAFT until it's paid
-    if (order.state === "DRAFT") return { state: "pending" };
-    return { state: "card", g };
-  } catch (err) {
-    console.error("[gifts] couldn't read the order:", err);
-    return { state: "missing" };
-  }
-}
-
 /* where square sends the giver after paying: the card, ready to print */
 export default async function GiftCardPage({
   searchParams,
@@ -58,7 +22,7 @@ export default async function GiftCardPage({
   searchParams: Promise<{ order?: string }>;
 }) {
   const { order } = await searchParams;
-  const found = await findGift(order);
+  const found = await readGiftOrder(order);
   await track("gift_card_viewed", { state: found.state }).catch(() => {});
 
   if (found.state !== "card") {
@@ -139,9 +103,45 @@ export default async function GiftCardPage({
           print window. keep this page, or jot down the code: it&apos;s the one
           thing they&apos;ll need.
         </p>
-        <div style={{ marginTop: 24 }}>
+        <div
+          style={{
+            marginTop: 24,
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "18px 28px",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
           <PrintButton />
+          <a
+            href={`/gifts/card/image?download${order ? `&order=${encodeURIComponent(order)}` : ""}`}
+            download
+            style={{
+              fontSize: 11,
+              letterSpacing: "0.22em",
+              textTransform: "uppercase",
+              color: "var(--ink)",
+              textDecoration: "none",
+              borderBottom: "1px solid var(--ink)",
+              paddingBottom: 4,
+            }}
+          >
+            save it as a picture
+          </a>
         </div>
+        <p
+          style={{
+            margin: "14px auto 0",
+            maxWidth: 400,
+            fontSize: 13,
+            color: "var(--ink-soft)",
+            lineHeight: 1.55,
+          }}
+        >
+          on a phone, the picture is the easy way — save it to your photos, or
+          text it to them.
+        </p>
       </div>
 
       <div className="gc-faces" style={{ marginTop: 40 }}>

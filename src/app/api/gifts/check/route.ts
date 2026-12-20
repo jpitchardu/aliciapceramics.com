@@ -39,6 +39,12 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
+    if (found.status === "refunded") {
+      return NextResponse.json(
+        { error: "that gift was refunded, so the code no longer works" },
+        { status: 409 },
+      );
+    }
     if (found.status === "missing") {
       return NextResponse.json(
         { error: "i can't find that code — check it against the card" },

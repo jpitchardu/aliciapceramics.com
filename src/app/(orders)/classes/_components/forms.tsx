@@ -495,6 +495,7 @@ type AppliedGift = {
 
 const GIFT_ERRORS: Record<string, string> = {
   used: "that code has already been used",
+  refunded: "that gift was refunded, so the code no longer works",
   missing: "i can't find that code — check it against the card",
 };
 
