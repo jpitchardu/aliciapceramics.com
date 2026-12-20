@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // the gift card picture reads these from disk at request time
+  outputFileTracingIncludes: {
+    "/gifts/card/image": [
+      "./assets/fonts/**",
+      "./public/assets/logo-sm.png",
+      "./public/assets/gift-card-table.jpg",
+    ],
+  },
   images: {
     remotePatterns: [
       {

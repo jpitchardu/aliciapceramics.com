@@ -71,6 +71,29 @@ describe("judgeCode", () => {
   });
 });
 
+describe("refunds", () => {
+  it("turns the code off once the gift is refunded", () => {
+    const refund: Order = {
+      id: "return-1",
+      locationId: "L",
+      state: "OPEN",
+      returns: [{ sourceOrderId: "gift-OPEN" }],
+    };
+    expect(judgeCode(CODE, [refund, giftOrder("OPEN")]).status).toBe(
+      "refunded",
+    );
+  });
+  it("leaves other gifts alone", () => {
+    const refund: Order = {
+      id: "return-2",
+      locationId: "L",
+      state: "OPEN",
+      returns: [{ sourceOrderId: "some-other-order" }],
+    };
+    expect(judgeCode(CODE, [refund, giftOrder("OPEN")]).status).toBe("ok");
+  });
+});
+
 describe("giftApplied", () => {
   it("takes off up to the gift", () => {
     expect(giftApplied(50, 4500)).toBe(4500);

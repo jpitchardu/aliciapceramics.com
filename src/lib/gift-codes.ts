@@ -11,6 +11,10 @@ import { parseGiftMetadata, type GiftCard } from "@/lib/gifts";
  * (unpaid checkouts) are never counted, so an abandoned checkout doesn't burn
  * the code.
  *
+ * A refund turns the code off: square records it as a separate return order
+ * pointing back at the gift order (returns[].sourceOrderId), found in the
+ * same sweep.
+ *
  * A code is spent once, on one booking, for up to what was paid for it.
  */
 
@@ -30,6 +34,7 @@ export function normalizeCode(raw: string): string | null {
 export type CodeLookup =
   | { status: "ok"; gift: GiftCard; giftOrderId: string }
   | { status: "used" }
+  | { status: "refunded" }
   | { status: "missing" };
 
 type Meta = Record<string, string>;
@@ -38,6 +43,12 @@ const metaOf = (o: Order) => (o.metadata ?? {}) as Meta;
 /* the verdict for one code, given the paid orders the sweep found */
 export function judgeCode(code: string, paidOrders: Order[]): CodeLookup {
   let found: { gift: GiftCard; giftOrderId: string } | null = null;
+  // every order something was refunded from
+  const refunded = new Set(
+    paidOrders.flatMap((o) =>
+      (o.returns ?? []).map((r) => r.sourceOrderId).filter(Boolean),
+    ),
+  );
   for (const o of paidOrders) {
     if (o.state === "DRAFT" || o.state === "CANCELED") continue;
     const meta = metaOf(o);
@@ -47,7 +58,9 @@ export function judgeCode(code: string, paidOrders: Order[]): CodeLookup {
       found = { gift, giftOrderId: o.id };
     }
   }
-  return found ? { status: "ok", ...found } : { status: "missing" };
+  if (!found) return { status: "missing" };
+  if (refunded.has(found.giftOrderId)) return { status: "refunded" };
+  return { status: "ok", ...found };
 }
 
 export async function lookupCode(
