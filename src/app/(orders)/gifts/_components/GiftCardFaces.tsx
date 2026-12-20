@@ -45,10 +45,10 @@ export function GiftCardFront({ g }: { g: GiftCard }) {
           }}
         >
           <Image
-            src="/assets/class-glazing.jpg"
-            alt=""
+            src="/assets/gift-card-table.jpg"
+            alt="people painting pieces around a long table at the studio"
             fill
-            sizes="420px"
+            sizes="(max-width: 640px) 90vw, 480px"
             style={{ objectFit: "cover" }}
           />
         </div>
