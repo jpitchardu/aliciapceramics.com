@@ -86,6 +86,7 @@ export default async function ClassesPage({
       ) : (
         <QuietMonth />
       )}
+      <GiftBand />
       <ClassListSignup
         from="classes"
         style={{ margin: "48px auto 0", maxWidth: 480 }}
@@ -202,6 +203,53 @@ function EventRow({ e }: { e: ClassEvent }) {
         </div>
       </div>
     </li>
+  );
+}
+
+/* the way into gifting a class — no date needed, so it suits any month */
+function GiftBand() {
+  return (
+    <section
+      aria-labelledby="cl-gift"
+      style={{
+        marginTop: 40,
+        border: "1px solid var(--rule-strong)",
+        background: "var(--paper-2)",
+        padding: "22px 24px",
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "16px 32px",
+      }}
+    >
+      <div style={{ maxWidth: 560 }}>
+        <Label color="var(--ink)">giving it as a gift?</Label>
+        <h2
+          id="cl-gift"
+          style={{
+            margin: "10px 0 0",
+            fontSize: 21,
+            fontWeight: 400,
+            lineHeight: 1.4,
+          }}
+        >
+          gift a class, and let them pick the date.
+        </h2>
+        <p
+          style={{
+            margin: "6px 0 0",
+            fontSize: 15,
+            color: "var(--ink-soft)",
+            lineHeight: 1.55,
+          }}
+        >
+          a printable card with a code — they choose any class of that kind,
+          whenever suits them.
+        </p>
+      </div>
+      <QuietLink href="/gifts">gift a class →</QuietLink>
+    </section>
   );
 }
 

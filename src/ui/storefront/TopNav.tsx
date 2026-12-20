@@ -101,6 +101,13 @@ export function TopNav() {
           >
             <CeramicLabel color="var(--ink-soft)">care</CeramicLabel>
           </Link>
+          <Link
+            href="/gifts"
+            onClick={() => setOpen(false)}
+            style={{ textDecoration: "none" }}
+          >
+            <CeramicLabel color="var(--ink-soft)">gifts</CeramicLabel>
+          </Link>
         </div>
       )}
     </div>
