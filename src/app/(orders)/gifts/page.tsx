@@ -5,7 +5,7 @@ import { GiftForm } from "./_components/GiftForm";
 /*
  * Gift a class: the giver picks building or painting (and the piece to
  * paint), writes a note, pays at square, and prints a card with a code.
- * No dates — the person it's for picks one later.
+ * The person it's for books any class with the code at checkout.
  */
 export default function GiftsPage() {
   return (
@@ -22,7 +22,7 @@ export default function GiftsPage() {
               lineHeight: 1.05,
             }}
           >
-            a class at the studio, wrapped up.
+            give the gift of a creative night.
           </h1>
           <p
             style={{
@@ -33,8 +33,9 @@ export default function GiftsPage() {
               maxWidth: 470,
             }}
           >
-            you don&apos;t need to know their calendar. give them a class, and
-            they&apos;ll pick the day that suits — i&apos;ll take it from there.
+            a ceramics class at my studio in dallas — building or painting, with
+            everything they need. they&apos;ll go home with something they made
+            themselves.
           </p>
           <div style={{ marginTop: 26 }}>
             <Photo
@@ -47,15 +48,15 @@ export default function GiftsPage() {
             {[
               [
                 "you choose, and write a note",
-                "a building class or a painting class. no dates needed.",
+                "a building class or a painting class.",
               ],
               [
                 "you print the card",
                 "it's ready as soon as you've paid, with their code on the back.",
               ],
               [
-                "they pick any class, whenever",
-                "the code covers the class you chose, on any date i put up. it doesn't run out.",
+                "they book with the code",
+                "they pick a class on the site and enter the code at checkout — it pays for their seat.",
               ],
             ].map(([title, body], i) => (
               <li

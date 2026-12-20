@@ -221,6 +221,7 @@ export default async function CheckoutPage({
           id={e.id}
           picks={picks}
           drinks={drinks ? encodeDrinks(drinks) : undefined}
+          totalPrice={total(e, picks)}
         />
       </div>
       <div style={{ marginTop: 10 }}>

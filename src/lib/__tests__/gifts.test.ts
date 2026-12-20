@@ -72,12 +72,12 @@ describe("gift codes", () => {
 describe("gift metadata", () => {
   const g = giftSchema.parse(painting);
   it("round-trips through the order metadata", () => {
-    const meta = giftMetadata(g, "AP-7K2M-CLAY");
+    const meta = giftMetadata(g, "AP-7K2M-CRAY");
     expect(Object.keys(meta).length).toBeLessThanOrEqual(10);
     for (const v of Object.values(meta)) expect(v.length).toBeLessThan(256);
     expect(parseGiftMetadata(meta)).toEqual({
       ...g,
-      code: "AP-7K2M-CLAY",
+      code: "AP-7K2M-CRAY",
       amount: 50,
     });
   });
@@ -87,7 +87,7 @@ describe("gift metadata", () => {
   });
   it("keeps the note square shows under 500 characters", () => {
     const long = giftSchema.parse({ ...painting, note: "y".repeat(240) });
-    expect(giftOrderNote(long, "AP-7K2M-CLAY").length).toBeLessThanOrEqual(500);
-    expect(giftOrderNote(g, "AP-7K2M-CLAY")).toContain("AP-7K2M-CLAY");
+    expect(giftOrderNote(long, "AP-7K2M-CRAY").length).toBeLessThanOrEqual(500);
+    expect(giftOrderNote(g, "AP-7K2M-CRAY")).toContain("AP-7K2M-CRAY");
   });
 });

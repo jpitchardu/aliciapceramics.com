@@ -231,20 +231,6 @@ export function GiftForm() {
               )}
             </div>
           ))}
-          <div
-            style={{
-              padding: "16px 0 0",
-              borderTop: "1px solid var(--rule-soft)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "baseline",
-              gap: 14,
-              color: "var(--ink-soft)",
-            }}
-          >
-            <span style={{ fontSize: 18, paddingLeft: 32 }}>sessions</span>
-            <SmallLabel color="var(--ink-soft)">coming soon</SmallLabel>
-          </div>
         </div>
         <p
           style={{
@@ -256,8 +242,8 @@ export function GiftForm() {
             lineHeight: 1.55,
           }}
         >
-          no dates to pick — they choose the day later. their code is worth
-          exactly what you paid, so it covers that class whenever they book it.
+          their code is worth what you paid. they enter it when they book a
+          class on the site, and it pays for their seat.
         </p>
       </Section>
 

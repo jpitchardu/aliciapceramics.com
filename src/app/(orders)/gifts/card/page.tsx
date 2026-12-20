@@ -24,7 +24,7 @@ const SAMPLE: GiftCard = {
   to: "marisol",
   from: "daniel",
   note: "for every mug of mine you've walked off with. make your own now. merry christmas — d",
-  code: "AP-7K2M-CLAY",
+  code: "AP-7K2M-CRAY",
   amount: 50,
 };
 
@@ -161,7 +161,7 @@ export default async function GiftCardPage({
         }}
       >
         your receipt comes from square. when {g.to} is ready, they pick a class
-        and send me the code — i&apos;ll book their seat.
+        on the site and enter the code at checkout — it pays for their seat.
         <div>
           <Sig size={30} style={{ marginTop: 22 }}>
             — a.

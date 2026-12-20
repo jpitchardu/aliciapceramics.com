@@ -8,8 +8,7 @@ import { hasSquare } from "@/lib/classes-square";
 
 export const metadata: Metadata = {
   title: "gift a class — alicia p. ceramics",
-  description:
-    "give someone a class at the studio in dallas. they pick the date.",
+  description: "give the gift of a ceramics class at the studio in dallas.",
 };
 
 export default function GiftsLayout({

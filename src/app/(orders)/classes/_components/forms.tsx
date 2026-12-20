@@ -486,30 +486,105 @@ function DrinkChoice({
 }
 
 /* ── the handoff button ─────────────────────────────────────────── */
+type AppliedGift = {
+  code: string;
+  amount: number;
+  label: string;
+  from: string;
+};
+
+const GIFT_ERRORS: Record<string, string> = {
+  used: "that code has already been used",
+  missing: "i can't find that code — check it against the card",
+};
+
 export function ContinueToSquare({
   id,
   picks,
   drinks,
+  totalPrice,
 }: {
   id: string;
   picks: (string | null)[];
   /* one drink per seat, as in the link — collab classes with a menu */
   drinks?: string;
+  /* the booking's total in dollars, before any gift */
+  totalPrice: number;
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+  const [codeNote, setCodeNote] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [gift, setGift] = useState<AppliedGift | null>(null);
+  const [name, setName] = useState("");
+  const [mail, setMail] = useState("");
+  const [tried, setTried] = useState(false);
+
+  const off = gift ? Math.min(gift.amount, totalPrice) : 0;
+  const due = Math.max(0, totalPrice - off);
+  const covered = !!gift && due === 0;
+  const mailOk = email.safeParse(mail.trim()).success;
+
+  async function applyCode() {
+    setChecking(true);
+    setCodeNote("");
+    try {
+      const res = await fetch("/api/gifts/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: codeInput }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.code) {
+        setGift(data as AppliedGift);
+        return;
+      }
+      setCodeNote(
+        data.preview
+          ? "this is the preview — gift codes can't be checked here."
+          : (data.error ??
+              "couldn't check that code just now — try again in a moment."),
+      );
+    } catch {
+      setCodeNote("couldn't check that code just now — try again in a moment.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   async function go() {
+    if (covered) {
+      setTried(true);
+      if (!name.trim() || !mailOk) return;
+    }
     setBusy(true);
     setNote("");
     try {
       const res = await fetch("/api/classes/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, pieces: picks, drinks }),
+        body: JSON.stringify({
+          id,
+          pieces: picks,
+          drinks,
+          giftCode: gift?.code,
+          contact: covered ? { name, email: mail.trim() } : undefined,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) {
         window.location.href = data.url;
+        return;
+      }
+      if (data.error === "gift_code") {
+        setGift(null);
+        setCodeOpen(true);
+        setCodeNote(
+          GIFT_ERRORS[data.reason] ??
+            "that gift code didn't work — check it against the card",
+        );
         return;
       }
       setNote(
@@ -517,25 +592,231 @@ export function ContinueToSquare({
           ? "this is the preview — square checkout isn't connected here, so nothing was charged."
           : res.status === 409
             ? "those seats just went — head back and pick again."
-            : "something went wrong reaching square — give it another try in a moment.",
+            : "something went wrong — give it another try in a moment.",
       );
     } catch {
-      setNote(
-        "something went wrong reaching square — give it another try in a moment.",
-      );
+      setNote("something went wrong — give it another try in a moment.");
     } finally {
       setBusy(false);
     }
   }
+
   return (
     <div>
+      <div
+        style={{
+          maxWidth: 360,
+          margin: "0 auto 22px",
+          textAlign: "left",
+        }}
+      >
+        {gift ? (
+          <div
+            style={{
+              padding: "14px 16px",
+              border: "1px solid var(--ink)",
+              background: "var(--paper)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                gap: 12,
+              }}
+            >
+              <span style={{ fontSize: 15, fontWeight: 700 }}>
+                gift from {gift.from}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setGift(null);
+                  setCodeInput("");
+                }}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  fontFamily: "var(--serif)",
+                  fontSize: 13,
+                  color: "var(--ink-soft)",
+                  textDecoration: "underline",
+                }}
+              >
+                remove
+              </button>
+            </div>
+            <Label style={{ display: "block", marginTop: 4 }}>
+              {gift.code}
+            </Label>
+            <div
+              style={{
+                marginTop: 10,
+                paddingTop: 8,
+                borderTop: "1px dashed var(--rule-strong)",
+                fontSize: 14,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  padding: "3px 0",
+                }}
+              >
+                <span>the class</span>
+                <span>{money(totalPrice)}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  padding: "3px 0",
+                }}
+              >
+                <span>the gift</span>
+                <span>– {money(off)}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  padding: "6px 0 0",
+                  marginTop: 4,
+                  borderTop: "1px solid var(--rule-soft)",
+                  fontWeight: 700,
+                  fontSize: 16,
+                }}
+              >
+                <span>left to pay</span>
+                <span>{money(due)}</span>
+              </div>
+            </div>
+          </div>
+        ) : codeOpen ? (
+          <div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1fr) auto",
+                gap: 14,
+                alignItems: "end",
+              }}
+            >
+              <Field
+                label="gift code"
+                value={codeInput}
+                onChange={setCodeInput}
+                placeholder="AP-XXXX-XXXX"
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                onClick={applyCode}
+                disabled={checking || !codeInput.trim()}
+                style={{
+                  padding: "9px 14px",
+                  background: "none",
+                  border: "1px solid var(--ink)",
+                  cursor: "pointer",
+                  fontFamily: "var(--serif)",
+                  fontSize: 11,
+                  letterSpacing: "0.22em",
+                  textTransform: "uppercase",
+                  color: "var(--ink)",
+                }}
+              >
+                {checking ? "checking…" : "use it"}
+              </button>
+            </div>
+            <p
+              role="status"
+              style={{
+                margin: "8px 0 0",
+                minHeight: 18,
+                fontSize: 13,
+                lineHeight: 1.5,
+                color: "var(--ws-error)",
+              }}
+            >
+              {codeNote}
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setCodeOpen(true)}
+            style={{
+              background: "none",
+              border: "none",
+              borderBottom: "1px solid var(--ink)",
+              padding: "0 0 3px",
+              cursor: "pointer",
+              fontFamily: "var(--serif)",
+              fontSize: 11,
+              letterSpacing: "0.22em",
+              textTransform: "uppercase",
+              color: "var(--ink)",
+            }}
+          >
+            have a gift code? +
+          </button>
+        )}
+
+        {covered && (
+          <div style={{ marginTop: 22, display: "grid", gap: 18 }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 14,
+                color: "var(--ink-soft)",
+                lineHeight: 1.55,
+              }}
+            >
+              the gift covers it — nothing to pay. just tell me who&apos;s
+              coming.
+            </p>
+            <Field
+              label="your name"
+              value={name}
+              onChange={setName}
+              autoComplete="name"
+              maxLength={80}
+              error={tried && !name.trim() ? "who's coming?" : undefined}
+            />
+            <Field
+              label="your email"
+              type="email"
+              inputMode="email"
+              value={mail}
+              onChange={setMail}
+              autoComplete="email"
+              error={
+                tried && !mailOk ? "that email doesn't look right" : undefined
+              }
+            />
+          </div>
+        )}
+      </div>
+
       <FillButton
         type="button"
         disabled={busy}
         style={{ minWidth: 280, width: "100%", maxWidth: 360 }}
         onClick={go}
       >
-        {busy ? "opening square…" : "continue to square →"}
+        {busy
+          ? covered
+            ? "booking…"
+            : "opening square…"
+          : covered
+            ? "book with your gift"
+            : gift
+              ? `pay ${money(due)} at square →`
+              : "continue to square →"}
       </FillButton>
       <p
         role="status"
