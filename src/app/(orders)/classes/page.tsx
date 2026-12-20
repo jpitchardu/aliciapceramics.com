@@ -206,7 +206,7 @@ function EventRow({ e }: { e: ClassEvent }) {
   );
 }
 
-/* the way into gifting a class — no date needed, so it suits any month */
+/* the way into gifting a class */
 function GiftBand() {
   return (
     <section
@@ -234,7 +234,7 @@ function GiftBand() {
             lineHeight: 1.4,
           }}
         >
-          gift a class, and let them pick the date.
+          give the gift of a creative night.
         </h2>
         <p
           style={{
@@ -244,8 +244,7 @@ function GiftBand() {
             lineHeight: 1.55,
           }}
         >
-          a printable card with a code — they choose any class of that kind,
-          whenever suits them.
+          a printable card with a code they can use to book any class.
         </p>
       </div>
       <QuietLink href="/gifts">gift a class →</QuietLink>

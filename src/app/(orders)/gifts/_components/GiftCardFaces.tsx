@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { SITE } from "@/lib/config";
 import { kindOf, mugOf, type GiftCard } from "@/lib/gifts";
+import { money } from "@/lib/classes";
 
 /*
  * The printable card: two 5 × 7 in faces. Sizes are in cqw (a hundredth of
@@ -161,14 +162,8 @@ export function GiftCardBack({ g }: { g: GiftCard }) {
                 lineHeight: 1.6,
               }}
             >
-              <li>
-                pick any {k.title.replace(/^a /, "")} at
-                aliciapceramics.com/classes
-              </li>
-              <li>
-                send me your code on instagram, @{SITE.instagram}, and i&apos;ll
-                book your seat
-              </li>
+              <li>pick a class at aliciapceramics.com/classes</li>
+              <li>enter your code when you book — it pays for your seat</li>
             </ol>
             <p
               style={{
@@ -178,7 +173,8 @@ export function GiftCardBack({ g }: { g: GiftCard }) {
                 lineHeight: 1.5,
               }}
             >
-              no expiry — use it whenever there&apos;s a date you like.
+              worth {money(g.amount)} · no expiry — use it whenever there&apos;s
+              a date you like.
             </p>
           </div>
           <div
